@@ -335,6 +335,7 @@ then
    mv ${DIRRUN}/x1.${RES_MESH}.static.nc ${DATAIN}/fixed
    chmod 755 ${DATAIN}/fixed/*
 else
+   echo -e  "\n${RED}==>${NC} ****** FATAL ERROR ******\n"
    echo -e  "${RED}==>${NC} File ${DIRRUN}/x1.${RES_MESH}.static.nc was not created. \n"
    exit 1
 fi
