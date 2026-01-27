@@ -6,7 +6,15 @@ umask 022
 function show_usage() {
    echo " Usage: "
    echo ""
-   echo " ${0} [-e EXP ] [-f FCST] [-r RES_MESH] [-t YYYYMMDDHH]"
+   echo " ${0} [-h] [-m12] [-e EXP ] [-f FCST] [-r RES_MESH] [-t YYYYMMDDHH]"
+   echo ""
+   echo " List of optional flags: "
+   echo " -h              -- Shows this message."
+   echo " -m12            -- Is this a MONAN run based on 1.2.0-rc and branches derived"
+   echo "                    from this version (e.g., feature/monan-757-NF)? This is a"
+   echo "                    temporary flag that will be removed once the versions"
+   echo "                    containing Noah-MP are merged into the new release. This"
+   echo "                    allows the script to manage older code and still run on jaci."
    echo ""
    echo " List of **required** flags: "
    echo ""
@@ -37,13 +45,9 @@ function show_usage() {
 #---~---
 
 
-#--- Set environment variables exports:
-. setenv.bash
-#---~---
-
-
 
 #--- Default input variables:
+MONAN_ONETWO=""
 EXP=""
 RES_MESH=""
 YYYYMMDDHHi=""
@@ -63,6 +67,14 @@ do
    -f)
       FCST="${2}"
       shift 2 # past flag and argument
+      ;;
+   -h)
+      show_usage
+      exit 0
+      ;;
+   -m12)
+      MONAN_ONETWO="${key}"
+      shift 1 # past flag
       ;;
    -r)
       RES_MESH="${2}"
@@ -84,7 +96,7 @@ done
 
 
 #---~---
-#   Make sure all settings were provided (unless this will be to clean up runs).
+#   Make sure all required settings were provided.
 #---~---
 if [[ "${EXP}"         == "" ]] || [[ "${RES_MESH}"    == "" ]] ||
    [[ "${YYYYMMDDHHi}" == "" ]] || [[ "${FCST}"        == "" ]]
@@ -133,6 +145,12 @@ else
    echo -e "${GREEN}==>${NC} Regional simulation.\n"
    MODERUN="R"
 fi
+#---~---
+
+
+
+#--- Set environment variables exports:
+. setenv.bash ${MONAN_ONETWO}
 #---~---
 
 
@@ -296,9 +314,7 @@ cat 's/^   //' << EOF0 >> ${DIRRUN}/initatmos.bash
    mv ${DIRRUN}/streams.init_atmosphere ${DATAOUT}/${YYYYMMDDHHi}/Pre/logs
    mv ${DIRRUN}/x1.${RES_MESH}.init.nc ${DATAOUT}/${YYYYMMDDHHi}/Pre
 EOF0
-#---~---
-#   WARNING! Do not indent the EOF0 above, otherwise the heredoc will miss it.
-#---~---
+#--- WARNING! Do not indent the EOF0 above, otherwise the heredoc will miss it.
 
 
 chmod a+x ${DIRRUN}/initatmos.bash

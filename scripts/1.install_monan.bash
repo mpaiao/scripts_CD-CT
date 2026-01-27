@@ -21,7 +21,17 @@ umask 022
 function show_usage() {
    echo " Usage: "
    echo ""
-   echo " ${0} -bc TAG_CONVERT_MPAS -bm TAG_MONAN -gm GIT_MONAN -gc GIT_CONVERT_MPAS"
+   echo " ${0} [-h] [-m12] [-bc TAG_CONVERT_MPAS] [-bm TAG_MONAN] [-gm GIT_MONAN] \\"
+   echo "    [-gc GIT_CONVERT_MPAS]"
+   echo ""
+   echo " List of optional flags: "
+   echo ""
+   echo " -h              -- Shows this message."
+   echo " -m12            -- Is this a MONAN run based on 1.2.0-rc and branches derived"
+   echo "                    from this version (e.g., feature/monan-757-NF)? This is a"
+   echo "                    temporary flag that will be removed once the versions"
+   echo "                    containing Noah-MP are merged into the new release. This"
+   echo "                    allows the script to manage older code and still run on jaci."
    echo ""
    echo " List of **required** flags: "
    echo ""
@@ -83,6 +93,7 @@ get_github_file() {
 #   Retrieve configuration.
 #---~---
 #--- Default settings (all empty)
+MONAN_ONETWO=""
 github_link_MONAN=""
 tag_or_branch_name_MONAN=""
 github_link_CONVERT_MPAS=""
@@ -113,6 +124,14 @@ do
       github_link_MONAN="${2}"
       shift 2 # past flag and argument
       ;;
+   -h)
+      show_usage
+      exit 0
+      ;;
+   -m12)
+      MONAN_ONETWO="${key}"
+      shift 1 # past flag
+      ;;
    *)
       echo "Unknown key-value argument pair."
       show_usage
@@ -123,7 +142,7 @@ done
 #---~---
 
 #---~---
-#   Stop if any variable remains unset
+#   Make sure all required settings were provided.
 #---~---
 if [[ "${tag_or_branch_name_CONVERT_MPAS}" == "" ]] ||
    [[ "${tag_or_branch_name_MONAN}"        == "" ]] ||
@@ -138,7 +157,7 @@ fi
 
 
 #--- Set environment variables exports:
-. setenv.bash
+. setenv.bash ${MONAN_ONETWO}
 #---~---
 
 echo ""
@@ -297,7 +316,7 @@ cat 's/^   //' << EOF > make-all.sh
    #    SHAREDLIB=true - generate position-independent code suitable for use in a shared library. Default is false.
 
    cd ${SCRIPTS}
-   . ${SCRIPTS}/setenv.bash
+   . ${SCRIPTS}/setenv.bash ${MONAN_ONETWO}
    cd $MONANDIR
 
    rm -rf $MONANDIR/default_inputs/ $MONANDIR/src/core_atmosphere/physics/physics_wrf/files
@@ -343,9 +362,7 @@ cat 's/^   //' << EOF > make-all.sh
        exit 1
    fi
 EOF
-#---~---
-#   WARNING! Do not indent the EOF above, otherwise the heredoc will miss it.
-#---~---
+#--- WARNING! Do not indent the EOF above, otherwise the heredoc will miss it.
  
 chmod a+x make-all.sh
 

@@ -6,7 +6,15 @@ umask 022
 function show_usage() {
    echo " Usage: "
    echo ""
-   echo " ${0} [-e EXP ] [-f FCST] [-r RES_MESH] [-t YYYYMMDDHH]"
+   echo " ${0} [-h] [-m12] [-e EXP ] [-f FCST] [-r RES_MESH] [-t YYYYMMDDHH]"
+   echo ""
+   echo " List of optional flags: "
+   echo " -h              -- Shows this message."
+   echo " -m12            -- Is this a MONAN run based on 1.2.0-rc and branches derived"
+   echo "                    from this version (e.g., feature/monan-757-NF)? This is a"
+   echo "                    temporary flag that will be removed once the versions"
+   echo "                    containing Noah-MP are merged into the new release. This"
+   echo "                    allows the script to manage older code and still run on jaci."
    echo ""
    echo " List of **required** flags: "
    echo ""
@@ -38,13 +46,8 @@ function show_usage() {
 
 
 
-#--- Set environment variables exports:
-. setenv.bash
-#---~---
-
-
-
 #--- Default input variables:
+MONAN_ONETWO=""
 EXP=""
 RES_MESH=""
 YYYYMMDDHHi=""
@@ -64,6 +67,14 @@ do
    -f)
       FCST="${2}"
       shift 2 # past flag and argument
+      ;;
+   -h)
+      show_usage
+      exit 0
+      ;;
+   -m12)
+      MONAN_ONETWO="${key}"
+      shift 1 # past flag
       ;;
    -r)
       RES_MESH="${2}"
@@ -85,7 +96,7 @@ done
 
 
 #---~---
-#   Make sure all settings were provided (unless this will be to clean up runs).
+#   Make sure all required settings were provided.
 #---~---
 if [[ "${EXP}"         == "" ]] || [[ "${RES_MESH}"    == "" ]] ||
    [[ "${YYYYMMDDHHi}" == "" ]] || [[ "${FCST}"        == "" ]]
@@ -111,6 +122,11 @@ else
    echo -e "${GREEN}==>${NC} Regional simulation.\n"
    MODERUN="R"
 fi
+#---~---
+
+
+#--- Set environment variables exports:
+. setenv.bash ${MONAN_ONETWO}
 #---~---
 
 echo ""
@@ -274,9 +290,8 @@ cat << EOF0 >> ${DIRRUN}/static.bash
    echo " "
 
 EOF0
-#---~---
-#   WARNING! Do not indent the EOF0 above, otherwise the heredoc will miss it.
-#---~---
+#--- WARNING! Do not indent the EOF0 above, otherwise the heredoc will miss it.
+
 
 chmod a+x ${DIRRUN}/static.bash
 rm -fr ${DATAIN}/fixed/x1.${RES_MESH}.static.nc
@@ -319,16 +334,16 @@ else
 fi
 #check config_native_gwd_gsl_static is true you need ugwp_oro_data.nc file
 if grep -qE "^\s*config_native_gwd_gsl_static\s*=\s*true\s*(!.*)?$" ${SCRIPTS}/namelists/namelist.init_atmosphere.STATIC; then
-    if [[ -s ${DIRRUN}/x1.${RES_MESH}.ugwp_oro_data.nc ]]
-    then
-       mv ${DIRRUN}/x1.${RES_MESH}.ugwp_oro_data.nc ${DATAIN}/fixed
-       chmod 755 ${DATAIN}/fixed/*
-    else
-       echo -e  "${RED}==>${NC} File ${DIRRUN}/x1.${RES_MESH}.ugwp_oro_data.nc was not created. \n"
-       exit 1
-    fi
+   if [[ -s ${DIRRUN}/x1.${RES_MESH}.ugwp_oro_data.nc ]]
+   then
+      mv ${DIRRUN}/x1.${RES_MESH}.ugwp_oro_data.nc ${DATAIN}/fixed
+      chmod 755 ${DATAIN}/fixed/*
+   else
+      echo -e  "${RED}==>${NC} File ${DIRRUN}/x1.${RES_MESH}.ugwp_oro_data.nc was not created. \n"
+      exit 1
+   fi
 else
-    : #config_native_gwd_gsl_static is false
+   : #config_native_gwd_gsl_static is false
 fi
 
 chmod -R 755 ${DATAOUT}/logs/*

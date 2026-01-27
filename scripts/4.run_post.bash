@@ -20,11 +20,18 @@ umask 022
 function show_usage() {
    echo " Usage: "
    echo ""
-   echo " ${0} [-v VARTABLE] [-d OUTPUT_DIAG_INT] [-e EXP ] [-f FCST] \\"
+   echo " ${0} [-h] [-m12] [-v VARTABLE] [-d OUTPUT_DIAG_INT] [-e EXP ] [-f FCST] \\"
    echo "    [-l N_MODEL_LEV] [-r RES_MESH] [-t YYYYMMDDHH]"
    echo ""
    echo " List of optional flags: "
    echo ""
+   echo " -h                  -- Shows this message."
+   echo " -m12                -- Is this a MONAN run based on 1.2.0-rc and branches"
+   echo "                        derived from this version (e.g., feature/monan-757-NF)?"
+   echo "                        This is a temporary flag that will be removed once the"
+   echo "                        versions containing Noah-MP are merged into the new"
+   echo "                        release. This allows the script to manage older code and"
+   echo "                        still run on jaci."
    echo " -v VARTABLE         -- Suffix for defining which version of the"
    echo "                        stream_list_atmosphere.diagnostics template to use."
    echo "                        The default is to not use any suffix."
@@ -57,14 +64,10 @@ function show_usage() {
 #---~---
 
 
-#--- Set environment variables exports:
-. setenv.bash
-#---~---
-
-
 
 
 #--- Default input variables:
+MONAN_ONETWO=""
 EXP=""
 RES_MESH=""
 YYYYMMDDHHi=""
@@ -92,9 +95,17 @@ do
       FCST="${2}"
       shift 2 # past flag and argument
       ;;
+   -h)
+      show_usage
+      exit 0
+      ;;
    -l)
       N_MODEL_LEV="${2}"
       shift 2 # Past flag and argument
+      ;;
+   -m12)
+      MONAN_ONETWO="${key}"
+      shift 1 # past flag
       ;;
    -r)
       RES_MESH="${2}"
@@ -122,9 +133,14 @@ done
 #---~---
 
 
+#--- Set environment variables exports:
+. setenv.bash ${MONAN_ONETWO}
+#---~---
+
+
 
 #---~---
-#   Make sure all settings were provided.
+#   Make sure all required settings were provided.
 #---~---
 if [[ "${EXP}"                  == "" ]] || [[ "${RES_MESH}"             == "" ]] ||
    [[ "${YYYYMMDDHHi}"          == "" ]] || [[ "${FCST}"                 == "" ]] ||
@@ -483,72 +499,74 @@ do
       ${DIRRUN}/PostAtmos_node.${node}.sh
       ;;
    esac
-   
-cat << EOSH >> ${DIRRUN}/PostAtmos_node.${node}.sh 
 
-cd ${DIRRUN}
-. ${SCRIPTS}/setenv.bash
 
-case "${SCHEDULER_SYSTEM}" in
-SLURM)
-   echo "-- SLURM_JOB_ID: \$SLURM_JOB_ID"
-   ;;
-PBS)
-   echo "-- PBS_JOBID: \$PBS_JOBID"
-   ;;
-esac
+   #---~---
+   #   Continue creating script that will actually run the degrib.
+   #---~---
+   cat 's/^      //' << EOSH >> ${DIRRUN}/PostAtmos_node.${node}.sh 
 
-chmod 755 ${DIRRUN}/*
+      cd ${DIRRUN}
+      . ${SCRIPTS}/setenv.bash ${MONAN_ONETWO}
 
-echo "Submitting posts ${inicio} to ${fim} to node Node ${node}."
+      case "${SCHEDULER_SYSTEM}" in
+         SLURM) echo "-- SLURM_JOB_ID: \$SLURM_JOB_ID" ;;
+         PBS)   echo "-- PBS_JOBID: \$PBS_JOBID"       ;;
+      esac
 
-for ii in \$(seq  ${inicio} ${fim})
-do
-   i=\$(printf "%04d" \${ii})
-   echo "Preparing post files \${i}"
-   cp -f ${DATAOUT}/${YYYYMMDDHHi}/Pre/x1.${RES_MESH}.init.nc ${DIRRUN}/dir.\${i} &
-   cp -f ${EXECS}/convert_mpas ${DIRRUN}/dir.\${i} &
-done
+      chmod 755 ${DIRRUN}/*
 
-wait
+      echo "Submitting posts ${inicio} to ${fim} to node Node ${node}."
 
-for ii in \$(seq  ${inicio} ${fim})
-do
-   i=\$(printf "%04d" \${ii})
-   echo "Executing post \${i}"
-   cd ${DIRRUN}/dir.\${i}
-   chmod 755 *
-   hh=${YYYYMMDDHHi:8:2}
-   currentdate=\$(date -d "${YYYYMMDDHHi:0:8} \${hh}:00:00 \$(echo "(\${i}-1)*${t_strout:0:2}" | bc) hours \$(echo "(\${i}-1)*${t_strout:3:2}" | bc) minutes \$(echo "(\${i}-1)*${t_strout:6:2}" | bc) seconds" +"%Y%m%d%H.%M.%S")
-   diag_name=MONAN_DIAG_${RORG}_MOD_${EXP}_${YYYYMMDDHHi}_\${currentdate}.x${RES_MESH}L${N_MODEL_LEV}.nc
-   echo ""
-   echo "executando convert mpas"
-   chmod 755 ${DATAOUT}/${YYYYMMDDHHi}/Model/*
-   time  ./convert_mpas x1.${RES_MESH}.init.nc ${DATAOUT}/${YYYYMMDDHHi}/Model/\${diag_name}  > convert_mpas.output & 
-   echo "./convert_mpas x1.${RES_MESH}.init.nc ${DATAOUT}/${YYYYMMDDHHi}/Model/\${diag_name} > convert_mpas.output"
-done
+      for ii in \$(seq  ${inicio} ${fim})
+      do
+         i=\$(printf "%04d" \${ii})
+         echo "Preparing post files \${i}"
+         cp -f ${DATAOUT}/${YYYYMMDDHHi}/Pre/x1.${RES_MESH}.init.nc ${DIRRUN}/dir.\${i} &
+         cp -f ${EXECS}/convert_mpas ${DIRRUN}/dir.\${i} &
+      done
 
-# necessario aguardar as rodadas em background
-wait
+      wait
 
-for ii in \$(seq  ${inicio} ${fim})
-do
-   i=\$(printf "%04d" \${ii})
-   hh=${YYYYMMDDHHi:8:2}
-   currentdate=\$(date -d "${YYYYMMDDHHi:0:8} \${hh}:00:00 \$(echo "(\${i}-1)*${t_strout:0:2}" | bc) hours \$(echo "(\${i}-1)*${t_strout:3:2}" | bc) minutes \$(echo "(\${i}-1)*${t_strout:6:2}" | bc) seconds" +"%Y%m%d%H.%M.%S")
-   diag_name_post=MONAN_DIAG_${RORG}_POS_${EXP}_${YYYYMMDDHHi}_\${currentdate}.x${RES_MESH}L${N_ISOBARIC_LEV}.nc
-   
-   cd ${DIRRUN}/dir.\${i}
-   chmod 755 *
-   cp latlon.nc  ${DATAOUT}/${YYYYMMDDHHi}/Post/\${diag_name_post} >> convert_mpas.output & 
-   echo "cp latlon.nc  ${DATAOUT}/${YYYYMMDDHHi}/Post/\${diag_name_post}"  >> convert_mpas.output
-   
-done
+      for ii in \$(seq  ${inicio} ${fim})
+      do
+         i=\$(printf "%04d" \${ii})
+         echo "Executing post \${i}"
+         cd ${DIRRUN}/dir.\${i}
+         chmod 755 *
+         hh=${YYYYMMDDHHi:8:2}
+         currentdate=\$(date -d "${YYYYMMDDHHi:0:8} \${hh}:00:00 \$(echo "(\${i}-1)*${t_strout:0:2}" | bc) hours \$(echo "(\${i}-1)*${t_strout:3:2}" | bc) minutes \$(echo "(\${i}-1)*${t_strout:6:2}" | bc) seconds" +"%Y%m%d%H.%M.%S")
+         diag_name=MONAN_DIAG_${RORG}_MOD_${EXP}_${YYYYMMDDHHi}_\${currentdate}.x${RES_MESH}L${N_MODEL_LEV}.nc
+         echo ""
+         echo "executando convert mpas"
+         chmod 755 ${DATAOUT}/${YYYYMMDDHHi}/Model/*
+         time  ./convert_mpas x1.${RES_MESH}.init.nc ${DATAOUT}/${YYYYMMDDHHi}/Model/\${diag_name}  > convert_mpas.output & 
+         echo "./convert_mpas x1.${RES_MESH}.init.nc ${DATAOUT}/${YYYYMMDDHHi}/Model/\${diag_name} > convert_mpas.output"
+      done
+
+      # Wait until all jobs running in background are finished.
+      wait
+
+      for ii in \$(seq  ${inicio} ${fim})
+      do
+         i=\$(printf "%04d" \${ii})
+         hh=${YYYYMMDDHHi:8:2}
+         currentdate=\$(date -d "${YYYYMMDDHHi:0:8} \${hh}:00:00 \$(echo "(\${i}-1)*${t_strout:0:2}" | bc) hours \$(echo "(\${i}-1)*${t_strout:3:2}" | bc) minutes \$(echo "(\${i}-1)*${t_strout:6:2}" | bc) seconds" +"%Y%m%d%H.%M.%S")
+         diag_name_post=MONAN_DIAG_${RORG}_POS_${EXP}_${YYYYMMDDHHi}_\${currentdate}.x${RES_MESH}L${N_ISOBARIC_LEV}.nc
+         
+         cd ${DIRRUN}/dir.\${i}
+         chmod 755 *
+         cp latlon.nc  ${DATAOUT}/${YYYYMMDDHHi}/Post/\${diag_name_post} >> convert_mpas.output & 
+         echo "cp latlon.nc  ${DATAOUT}/${YYYYMMDDHHi}/Post/\${diag_name_post}"  >> convert_mpas.output
+         
+      done
  
-wait
+      wait
 
 EOSH
-  
+   #--- WARNING! Do not indent the EOSH above, otherwise the heredoc will miss it.
+
+
    chmod a+x ${DIRRUN}/PostAtmos_node.${node}.sh
    chmod 755 ${DIRRUN}/*
    cp -f ${DIRRUN}/PostAtmos_node.${node}.sh ${DATAOUT}/${YYYYMMDDHHi}/Post/logs
@@ -589,7 +607,10 @@ do
 done
 
 
-# Script final , para conferir todos os arquivos, criar o template final  e apagar o diretorio DIRRUN
+#---~---
+#   Last script, which will check all files, generate the template file and delete the 
+# working directory (DIRRUN).
+#---~---
 node=0
 rm -f ${DIRRUN}/PostAtmos_node.${node}.sh
 
@@ -613,34 +634,39 @@ GENERIC)
    ;;
 esac
 
-cat << EOSH >> ${DIRRUN}/PostAtmos_node.${node}.sh 
+#---~---
+#   Continue preparing script for transferring output to the right places.
+#---~---
+cat 's/^   //' << EOSH >> ${DIRRUN}/PostAtmos_node.${node}.sh 
 
-cd ${DIRRUN}
-. ${SCRIPTS}/setenv.bash
+   cd ${DIRRUN}
+   . ${SCRIPTS}/setenv.bash
 
-if [ ${SCHEDULER_SYSTEM} == "SLURM" ]; then
-   echo "-- SLURM_JOB_ID: \$SLURM_JOB_ID"
-elif [ ${SCHEDULER_SYSTEM} == "PBS" ]; then
-   echo "-- PBS_JOBID: \$PBS_JOBID"
-fi
+   if [ ${SCHEDULER_SYSTEM} == "SLURM" ]; then
+      echo "-- SLURM_JOB_ID: \$SLURM_JOB_ID"
+   elif [ ${SCHEDULER_SYSTEM} == "PBS" ]; then
+      echo "-- PBS_JOBID: \$PBS_JOBID"
+   fi
 
-# Saving important files to the logs directory:
-cp -f ${EXECS}/CONVMPAS-VERSION.txt ${DATAOUT}/${YYYYMMDDHHi}/Post
-cp -f ${EXECS}/CONVMPAS-VERSION.txt ${DATAOUT}/${YYYYMMDDHHi}/Post/logs
-cp -f ${DIRRUN}/dir.0001/target_domain ${DATAOUT}/${YYYYMMDDHHi}/Post/logs
-cp -f ${DIRRUN}/dir.0001/convert_mpas.nml ${DATAOUT}/${YYYYMMDDHHi}/Post/logs
-cp -f ${DIRRUN}/dir.0001/include_fields ${DATAOUT}/${YYYYMMDDHHi}/Post/logs
-cp -f ${DIRRUN}/dir.0001/convert_mpas.output ${DATAOUT}/${YYYYMMDDHHi}/Post/logs
-cp -f ${DIRRUN}/PostAtmos_node.*.sh ${DATAOUT}/${YYYYMMDDHHi}/Post/logs
-cp -f ${DATAOUT}/${YYYYMMDDHHi}/Model/logs/* ${DATAOUT}/${YYYYMMDDHHi}/Post/logs
-cp -f ${DATAOUT}/${YYYYMMDDHHi}/Model/MONAN-VERSION.txt ${DATAOUT}/${YYYYMMDDHHi}/Post/logs
+   # Saving important files to the logs directory:
+   cp -f ${EXECS}/CONVMPAS-VERSION.txt ${DATAOUT}/${YYYYMMDDHHi}/Post
+   cp -f ${EXECS}/CONVMPAS-VERSION.txt ${DATAOUT}/${YYYYMMDDHHi}/Post/logs
+   cp -f ${DIRRUN}/dir.0001/target_domain ${DATAOUT}/${YYYYMMDDHHi}/Post/logs
+   cp -f ${DIRRUN}/dir.0001/convert_mpas.nml ${DATAOUT}/${YYYYMMDDHHi}/Post/logs
+   cp -f ${DIRRUN}/dir.0001/include_fields ${DATAOUT}/${YYYYMMDDHHi}/Post/logs
+   cp -f ${DIRRUN}/dir.0001/convert_mpas.output ${DATAOUT}/${YYYYMMDDHHi}/Post/logs
+   cp -f ${DIRRUN}/PostAtmos_node.*.sh ${DATAOUT}/${YYYYMMDDHHi}/Post/logs
+   cp -f ${DATAOUT}/${YYYYMMDDHHi}/Model/logs/* ${DATAOUT}/${YYYYMMDDHHi}/Post/logs
+   cp -f ${DATAOUT}/${YYYYMMDDHHi}/Model/MONAN-VERSION.txt ${DATAOUT}/${YYYYMMDDHHi}/Post/logs
 
 
-cd ${DIRRUN}/..
-rm -fr ${DIRRUN}
+   cd ${DIRRUN}/..
+   rm -fr ${DIRRUN}
 
 
 EOSH
+#--- WARNING! Do not indent the EOSH above, otherwise the heredoc will miss it.
+
 chmod a+x ${DIRRUN}/PostAtmos_node.${node}.sh
 
 
@@ -677,9 +703,10 @@ fi
 #CR: Append this script to script PostAtmos_node.0.sh, which has been submitted.
 cd ${SCRIPTS}
 chmod 755 ${DATAOUT}/${YYYYMMDDHHi}/Post/*
-time ${SCRIPTS}/make_template.bash  ${dv_VARTABLE} -d ${OUTPUT_DIAG_INTERVAL} -e ${EXP}    \
-   -f ${FCST} -r ${RES_MESH} -t ${YYYYMMDDHHi}
-for ((n=1 ; n<total_nodes ; n++)) 
+time ${SCRIPTS}/make_template.bash ${MONAN_ONETWO} ${dv_VARTABLE}                          \
+   -d ${OUTPUT_DIAG_INTERVAL} -e ${EXP}-f ${FCST} -r ${RES_MESH} -t ${YYYYMMDDHHi}
+
+for ((n=0 ; n<total_nodes ; n++)) 
 do
    case "${SCHEDULER_SYSTEM}" in
    SLURM) # Do nothing. SLURM already accounts for the job ID during submission.

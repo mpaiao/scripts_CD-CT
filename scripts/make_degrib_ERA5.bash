@@ -5,7 +5,17 @@ umask 022
 function show_usage() {
    echo " Usage: "
    echo ""
-   echo " ${0} [-f FCST] [-r RES_MESH] [-t YYYYMMDDHH]"
+   echo " ${0} [-h] [-m12] [-f FCST] [-r RES_MESH] [-t YYYYMMDDHH]"
+   echo ""
+   echo " List of optional flags: "
+   echo ""
+   echo " -h              -- Shows this message."
+   echo " -m12            -- Is this a MONAN run based on 1.2.0-rc and branches"
+   echo "                    derived from this version (e.g., feature/monan-757-NF)?"
+   echo "                    This is a temporary flag that will be removed once the"
+   echo "                    versions containing Noah-MP are merged into the new"
+   echo "                    release. This allows the script to manage older code and"
+   echo "                    still run on jaci."
    echo ""
    echo " List of **required** flags: "
    echo ""
@@ -32,14 +42,10 @@ function show_usage() {
 #---~---
 
 
-#--- Set environment variables exports:
-. setenv.bash
-#---~---
-
-
 
 
 #--- Default input variables:
+MONAN_ONETWO=""
 RES_MESH=""
 YYYYMMDDHHi=""
 FCST=""
@@ -54,6 +60,14 @@ do
    -f)
       FCST="${2}"
       shift 2 # past flag and argument
+      ;;
+   -h)
+      show_usage
+      exit 0
+      ;;
+   -m12)
+      MONAN_ONETWO="${key}"
+      shift 1 # past flag
       ;;
    -r)
       RES_MESH="${2}"
@@ -92,6 +106,11 @@ fi
 #   EXP must be ERA in this script as it is specific for ERA5 reanalyses.
 #---~---
 EXP="ERA"
+#---~---
+
+
+#--- Set environment variables exports:
+. setenv.bash ${MONAN_ONETWO}
 #---~---
 
 
@@ -292,7 +311,7 @@ cat 's/^   //' << EOF0 >> ${DIRRUN}/degrib_${EXP}.bash
    export LD_LIBRARY_PATH=\$LD_LIBRARY_PATH:${HOME}/local/lib64
 
    cd ${DIRRUN}
-   . ${SCRIPTS}/setenv.bash
+   . ${SCRIPTS}/setenv.bash ${MONAN_ONETWO}
 
    case "${SCHEDULER_SYSTEM}" in
       SLURM) echo "-- SLURM_JOB_ID: \$SLURM_JOB_ID" ;;
