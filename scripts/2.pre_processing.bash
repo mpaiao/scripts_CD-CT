@@ -320,7 +320,7 @@ cd ${SCRIPTS}
 #---~---
 if ${OVERWRITE} || [[ ! -s ${DATAIN}/fixed/x1.${RES_MESH}.static.nc ]]
 then
-   echo -e "${GREEN}==>${NC} Creating static.bash for submiting init_atmosphere to create x1.${RES}.static.nc...\n"
+   echo -e "${GREEN}==>${NC} Creating static.bash for submiting init_atmosphere to create x1.${RES_MESH}.static.nc...\n"
    time ./make_static.bash ${MONAN_ONETWO} -e ${EXP} -f ${FCST} -r ${RES_MESH} -t ${YYYYMMDDHHi}
 else
    echo -e "${GREEN}==>${NC} File x1.${RES_MESH}.static.nc already exists in ${DATAIN}/fixed.\n"
