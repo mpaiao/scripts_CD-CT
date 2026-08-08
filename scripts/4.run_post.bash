@@ -524,7 +524,7 @@ do
 
       chmod 755 ${DIRRUN}/*
 
-      echo "Submitting posts ${inicio} to ${fim} to node Node ${node}."
+      echo "Submitting posts ${inicio} to ${fim} to node ${node}."
 
       for ii in \$(seq  ${inicio} ${fim})
       do
@@ -546,9 +546,9 @@ do
          currentdate=\$(date -d "${YYYYMMDDHHi:0:8} \${hh}:00:00 \$(echo "(\${i}-1)*${t_strout:0:2}" | bc) hours \$(echo "(\${i}-1)*${t_strout:3:2}" | bc) minutes \$(echo "(\${i}-1)*${t_strout:6:2}" | bc) seconds" +"%Y%m%d%H.%M.%S")
          diag_name=MONAN_DIAG_${RORG}_MOD_${EXP}_${YYYYMMDDHHi}_\${currentdate}.x${RES_MESH}L${N_MODEL_LEV}.nc
          echo ""
-         echo "executando convert mpas"
+         echo " = Running convert_mpas"
          chmod 755 ${DATAOUT}/${YYYYMMDDHHi}/Model/*
-         time  ./convert_mpas x1.${RES_MESH}.init.nc ${DATAOUT}/${YYYYMMDDHHi}/Model/\${diag_name}  > convert_mpas.output & 
+         time  ./convert_mpas x1.${RES_MESH}.init.nc ${DATAOUT}/${YYYYMMDDHHi}/Model/\${diag_name} > convert_mpas.output & 
          echo "./convert_mpas x1.${RES_MESH}.init.nc ${DATAOUT}/${YYYYMMDDHHi}/Model/\${diag_name} > convert_mpas.output"
       done
 
@@ -562,7 +562,7 @@ do
       case "${MONAN_ONETWO}" in
       -m12)
 
-         . ${SCRIPTS}/../.venv/bin/activate
+         . ${PYTHON_ENV_PATH}/bin/activate
 
          #---~---
          #   Group vertical levels.
@@ -784,7 +784,7 @@ fi
 cd ${SCRIPTS}
 chmod 755 ${DATAOUT}/${YYYYMMDDHHi}/Post/*
 time ${SCRIPTS}/make_template.bash ${MONAN_ONETWO} ${dv_VARTABLE}                          \
-   -d ${OUTPUT_DIAG_INTERVAL} -e ${EXP}-f ${FCST} -r ${RES_MESH} -t ${YYYYMMDDHHi}
+   -d ${OUTPUT_DIAG_INTERVAL} -e ${EXP} -f ${FCST} -r ${RES_MESH} -t ${YYYYMMDDHHi}
 
 for ((n=0 ; n<total_nodes ; n++)) 
 do
