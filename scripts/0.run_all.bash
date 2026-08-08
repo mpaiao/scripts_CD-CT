@@ -7,7 +7,7 @@ trap 'echo -e "\n${RED}==>${NC} $(basename "$0") failed.\n"' ERR
 function show_usage() {
    echo " Usage: "
    echo ""
-   echo " ${0} [-h] [-m12] [-o] [-z] [-bc TAG_CONVERT_MPAS] [ -bm TAG_MONAN ] \\"
+   echo " ${0} [-h] [-o] [-z] [-bc TAG_CONVERT_MPAS] [ -bm TAG_MONAN ] \\"
    echo "    [-d OUTPUT_DIAG_INT] [-e EXP ] [-f FCST] [-gc GIT_CONVERT_MPAS] \\"
    echo "    [-gm GIT_MONAN ] [-i INPUT_PATH] [-l NLEV] [-r RES_MESH] [-s STEP] \\"
    echo "    [-t YYYYMMDDHH] [-v VARTABLE]"
@@ -36,12 +36,6 @@ function show_usage() {
    echo "                        default path defined in setenv.bash will be used"
    echo " -l NLEV             -- Number of vertical levels for the output. This is used"
    echo "                        by steps 3 and 4."
-   echo " -m12                -- Is this a MONAN run based on 1.2.0-rc and branches"
-   echo "                        derived from this version (e.g., feature/monan-757-NF)?"
-   echo "                        This is a temporary flag that will be removed once"
-   echo "                        the versions containing Noah-MP are merged into the new"
-   echo "                        release. This allows the script to manage older code and"
-   echo "                        still run on jaci."
    echo " -o                  -- Overwrite static files. This is used only by step 2."
    echo " -r RES_MESH         -- grid resolution and mesh. Standard options are:"
    echo "                        65536002 - ~ 3 km, global)"
@@ -86,7 +80,6 @@ function show_usage() {
 #--- Default input variables:
 STEP=1
 OVERWRITE=""
-MONAN_ONETWO=""
 github_link_MONAN="https://github.com/monanadmin/MONAN-Model.git"
 tag_or_branch_name_MONAN="release/1.4.3-rc"
 github_link_CONVERT_MPAS="https://github.com/monanadmin/convert_mpas.git"
@@ -148,10 +141,6 @@ do
       NLEV="${2}"
       shift 2 # Past flag and argument
       ;;
-   -m12)
-      MONAN_ONETWO="${key}"
-      shift 1 # past flag
-      ;;
    -o)
       OVERWRITE="${key}"
       shift 1 # past flag
@@ -197,7 +186,7 @@ done
 
 
 #--- Set environment variables exports:
-. setenv.bash ${MONAN_ONETWO}
+. setenv.bash
 #---~---
 
 
@@ -361,7 +350,7 @@ case ${STEP} in
 
 
       #--- Run step
-      time ${0} ${OVERWRITE} ${dv_VARTABLE} ${MONAN_ONETWO}                                \
+      time ${0} ${OVERWRITE} ${dv_VARTABLE}                                                \
          -bc ${tag_or_branch_name_CONVERT_MPAS} -bm ${tag_or_branch_name_MONAN}            \
          -d ${OUTPUT_DIAG_INTERVAL} -e ${EXP} -f ${FCST} -gc ${github_link_CONVERT_MPAS}   \
          -gm ${github_link_MONAN} -l ${NLEV} -r ${RES_MESH} -s ${step_now}                 \
@@ -374,7 +363,7 @@ case ${STEP} in
    #---~---
    #   STEP 1: Install and compile MONAN and its utility programs.
    #---~---
-   time ./1.install_monan.bash ${MONAN_ONETWO} -bc ${tag_or_branch_name_CONVERT_MPAS}      \
+   time ./1.install_monan.bash -bc ${tag_or_branch_name_CONVERT_MPAS}                      \
       -bm ${tag_or_branch_name_MONAN} -gc ${github_link_CONVERT_MPAS}                      \
       -gm ${github_link_MONAN}
    #---~---
@@ -383,24 +372,24 @@ case ${STEP} in
    #---~---
    #   STEP 2: Run the pre-processing step, and make initial/boundary conditions if needed.
    #---~---
-   time ./2.pre_processing.bash ${OVERWRITE} ${MONAN_ONETWO} -e ${EXP} -f ${FCST}          \
-      -r ${RES_MESH} -t ${YYYYMMDDHHi}
+   time ./2.pre_processing.bash ${OVERWRITE} -e ${EXP} -f ${FCST} -r ${RES_MESH}           \
+      -t ${YYYYMMDDHHi}
    #---~---
    ;;
 3)
    #---~---
    #   STEP 3: Run the model.
    #---~---
-   time ./3.run_model.bash ${MONAN_ONETWO} ${dv_VARTABLE} -d ${OUTPUT_DIAG_INTERVAL}       \
-      -e ${EXP} -f ${FCST} -l ${NLEV} -r ${RES_MESH} -t ${YYYYMMDDHHi}
+   time ./3.run_model.bash ${dv_VARTABLE} -d ${OUTPUT_DIAG_INTERVAL} -e ${EXP} -f ${FCST}  \
+      -l ${NLEV} -r ${RES_MESH} -t ${YYYYMMDDHHi}
    #---~---
    ;;
 4)
    #---~---
    # STEP 4: Run the post-processing step.
    #---~---
-   time ./4.run_post.bash ${MONAN_ONETWO} ${dv_VARTABLE} -d ${OUTPUT_DIAG_INTERVAL}        \
-      -e ${EXP} -f ${FCST} -l ${NLEV} -r ${RES_MESH} -t ${YYYYMMDDHHi}
+   time ./4.run_post.bash ${dv_VARTABLE} -d ${OUTPUT_DIAG_INTERVAL} -e ${EXP} -f ${FCST}   \
+      -l ${NLEV} -r ${RES_MESH} -t ${YYYYMMDDHHi}
    #---~---
    ;;
 esac
