@@ -648,8 +648,12 @@ cat 's/^   //' << EOSH >> ${DIRRUN}/PostAtmos_node.${node}.sh
    cd ${DIRRUN}
    . ${SCRIPTS}/setenv.bash
 
+   case "${SCHEDULER_SYSTEM}" in
+      SLURM) echo "-- SLURM_JOB_ID: \$SLURM_JOB_ID" ;;
+      PBS)   echo "-- PBS_JOBID: \$PBS_JOBID" ;;
+   esac
    if [ ${SCHEDULER_SYSTEM} == "SLURM" ]; then
-      echo "-- SLURM_JOB_ID: \$SLURM_JOB_ID"
+      
    elif [ ${SCHEDULER_SYSTEM} == "PBS" ]; then
       echo "-- PBS_JOBID: \$PBS_JOBID"
    fi

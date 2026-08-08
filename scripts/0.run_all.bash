@@ -7,16 +7,10 @@ trap 'echo -e "\n${RED}==>${NC} $(basename "$0") failed.\n"' ERR
 function show_usage() {
    echo " Usage: "
    echo ""
-<<<<<<< HEAD
-   echo " ${0} [-o] [-z] [-bc TAG_CONVERT_MPAS] [ -bm TAG_MONAN ] [-d OUTPUT_DIAG_INT] \\"
-   echo "    [-e EXP ] [-f FCST] [-gc GIT_CONVERT_MPAS] [-gm GIT_MONAN ] [-i INPUT_PATH] \\"
-   echo "    [-l NLEV] [-r RES_MESH] [-s STEP] [-t YYYYMMDDHH] [-v VARTABLE]"
-=======
    echo " ${0} [-h] [-m12] [-o] [-z] [-bc TAG_CONVERT_MPAS] [ -bm TAG_MONAN ] \\"
    echo "    [-d OUTPUT_DIAG_INT] [-e EXP ] [-f FCST] [-gc GIT_CONVERT_MPAS] \\"
-   echo "    [-gm GIT_MONAN ] [-i INPUT_PATH] [-l NLEV] [-r RES] [-s STEP] \\"
+   echo "    [-gm GIT_MONAN ] [-i INPUT_PATH] [-l NLEV] [-r RES_MESH] [-s STEP] \\"
    echo "    [-t YYYYMMDDHH] [-v VARTABLE]"
->>>>>>> f2d5080 (Some additional features:)
    echo ""
    echo " List of optional flags: "
    echo ""
@@ -407,7 +401,7 @@ case ${STEP} in
    #---~---
    #   STEP 3: Run the model.
    #---~---
-   time 3.run_model.bash ${dv_VARTABLE} ${MONAN_ONETWO} -d ${OUTPUT_DIAG_INTERVAL}         \
+   time 3.run_model.bash ${MONAN_ONETWO} ${dv_VARTABLE} -d ${OUTPUT_DIAG_INTERVAL}         \
       -e ${EXP} -f ${FCST} -l ${NLEV} -r ${RES_MESH} -t ${YYYYMMDDHHi}
    #---~---
    ;;
@@ -415,7 +409,7 @@ case ${STEP} in
    #---~---
    # STEP 4: Run the post-processing step.
    #---~---
-   time 4.run_post.bash ${dv_VARTABLE} ${MONAN_ONETWO} -d ${OUTPUT_DIAG_INTERVAL}          \
+   time 4.run_post.bash ${MONAN_ONETWO} ${dv_VARTABLE} -d ${OUTPUT_DIAG_INTERVAL}          \
       -e ${EXP} -f ${FCST} -l ${NLEV} -r ${RES_MESH} -t ${YYYYMMDDHHi}
    #---~---
    ;;

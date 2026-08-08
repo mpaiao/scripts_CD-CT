@@ -197,8 +197,8 @@ DATE_TIME_NOW=$(date +"%Y%m%d%H%M%S")
 CDCTVERSION=$(head -n 1 ${DIRHOMES}/VERSION.txt | xargs)
 
 # Check MONAN version first local and next github file:
-if [ -f $MONANDIR/VERSION.txt ]; then
-    MONANVERSION=$(head -n 1 $MONANDIR/VERSION.txt)
+if [ -f ${MONANDIR}/VERSION.txt ]; then
+    MONANVERSION=$(head -n 1 ${MONANDIR}/VERSION.txt)
 elif ! MONANVERSION=$(get_github_file "${github_link_MONAN}" "${tag_or_branch_name_MONAN}" "VERSION.txt"); then
     echo -e "\n${RED}==>${NC} FAIL! Unable to retrieve MONAN version file from GitHub, check:"
     echo -e "- Repository:${NC} ${github_link_MONAN}"
@@ -208,9 +208,9 @@ fi
 
 #$(sed -i "s;DIR_SCRIPTS=.*$;DIR_SCRIPTS=$(dirname $(dirname $(pwd)));" setenv.bash)
 #$(sed -i "s;DIR_DADOS=.*$;DIR_DADOS=$(dirname $(dirname $(pwd)));" setenv.bash)
-$(sed -i "s;MONANDIR=.*$;MONANDIR=$MONANDIR;" setenv.bash)
+$(sed -i "s;MONANDIR=.*$;MONANDIR=${MONANDIR};" setenv.bash)
 chmod 755 ${SCRIPTS}/setenv.bash
-. ${SCRIPTS}/setenv.bash
+. ${SCRIPTS}/setenv.bash ${MONAN_ONETWO}
 
 #--------------- Check compatible Scritps_CD-CT x MONAN-Model--------------------
 echo ""
@@ -276,10 +276,10 @@ fi
 checkout_system ${MONANDIR} ${github_link_MONAN} ${tag_or_branch_name_MONAN}
 checkout_system ${CONVERT_MPAS_DIR} ${github_link_CONVERT_MPAS} ${tag_or_branch_name_CONVERT_MPAS}
 
-rm -rf $MONANDIR/default_inputs/ $MONANDIR/src/core_atmosphere/physics/physics_wrf/files
-rm -f  $MONANDIR/stream_list.* $MONANDIR/streams.* $MONANDIR/namelist.* 
-rm -f  $MONANDIR/make*.output.atmosphere $MONANDIR/make*.output.init_atmosphere $MONANDIR/make-all.sh
-rm -fr $MONANDIR/src/core_atmosphere/inc $MONANDIR/src/core_init_atmosphere/inc
+rm -rf ${MONANDIR}/default_inputs/ ${MONANDIR}/src/core_atmosphere/physics/physics_wrf/files
+rm -f  ${MONANDIR}/stream_list.* ${MONANDIR}/streams.* ${MONANDIR}/namelist.* 
+rm -f  ${MONANDIR}/make*.output.atmosphere ${MONANDIR}/make*.output.init_atmosphere ${MONANDIR}/make-all.sh
+rm -fr ${MONANDIR}/src/core_atmosphere/inc ${MONANDIR}/src/core_init_atmosphere/inc
 
 #----------------------------------------------------------
 
@@ -287,7 +287,7 @@ rm -fr $MONANDIR/src/core_atmosphere/inc $MONANDIR/src/core_init_atmosphere/inc
 echo ""
 echo -e  "${GREEN}==>${NC} Making compile script...\n"
 
-cd $MONANDIR
+cd ${MONANDIR}
 cat 's/^   //' << EOF > make-all.sh
    #!/bin/bash
    #Usage: make target CORE=[core] [options]
@@ -323,12 +323,12 @@ cat 's/^   //' << EOF > make-all.sh
 
    cd ${SCRIPTS}
    . ${SCRIPTS}/setenv.bash ${MONAN_ONETWO}
-   cd $MONANDIR
+   cd ${MONANDIR}
 
-   rm -rf $MONANDIR/default_inputs/ $MONANDIR/src/core_atmosphere/physics/physics_wrf/files
-   rm -f  $MONANDIR/stream_list.* $MONANDIR/streams.* $MONANDIR/namelist.* 
-   rm -f  $MONANDIR/make*.output.atmosphere $MONANDIR/make*.output.init_atmosphere 
-   rm -fr $MONANDIR/src/core_atmosphere/inc $MONANDIR/src/core_init_atmosphere/inc
+   rm -rf ${MONANDIR}/default_inputs/ ${MONANDIR}/src/core_atmosphere/physics/physics_wrf/files
+   rm -f  ${MONANDIR}/stream_list.* ${MONANDIR}/streams.* ${MONANDIR}/namelist.* 
+   rm -f  ${MONANDIR}/make*.output.atmosphere ${MONANDIR}/make*.output.init_atmosphere 
+   rm -fr ${MONANDIR}/src/core_atmosphere/inc ${MONANDIR}/src/core_init_atmosphere/inc
    DATE_TIME_NOW=\$(date +"%Y%m%d%H%M%S")
 
    export NETCDF=\${NETCDFDIR}
