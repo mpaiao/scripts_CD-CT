@@ -928,7 +928,7 @@ PBS)
    mv ${DATAOUT}/${YYYYMMDDHHi}/Post/logs/PostAtmos_node.${node}.e ${DATAOUT}/${YYYYMMDDHHi}/Post/logs/PostAtmos_node.${node}.e.${JOBID}
    ;;
 #GENERIC)
-#   echo "Nenhum gerenciador detectado"
+#   echo "No job manager detected."
 #   ${DIRRUN}/PostAtmos_node.${node}.sh
 #   ;;
 esac
@@ -964,5 +964,5 @@ do
 done
 echo -e "\n$(basename "$0") completed successfully.\n"
 
-cd ${DIRRUN}/..
+cd ${DIRHOMES}
 rm -fr ${DIRRUN}
