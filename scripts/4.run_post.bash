@@ -436,7 +436,7 @@ done
 #---~---
 output_interval=${t_strouthor}
 #nfiles=FCST/output_interval + 1(time zero file)
-nfiles=$(echo "$FCST/$output_interval + 1" | bc)
+nfiles=$(echo "${FCST}/${output_interval} + 1" | bc)
 echo "${nfiles} post to submit."
 echo "Max ${maxpostpernode} submits per nodes."
 how_many_nodes ${nfiles} ${maxpostpernode}
@@ -508,10 +508,66 @@ do
       ;;
    esac
 
+<<<<<<< HEAD
+=======
+MONAN_ONETWO="${MONAN_ONETWO}"
+DIRRUN="${DIRRUN}"
+
+. ${SCRIPTS}/setenv.bash ${MONAN_ONETWO}
+echo "-- PBS_JOBID: \$PBS_JOBID"
+chmod 755 \${DIRRUN}/*
+
+cd \${DIRRUN}
+
+echo "Submitting posts ${inicio} to ${fim} to node Node ${node}."
+
+for ii in \$(seq  ${inicio} ${fim})
+do
+   i=\$(printf "%04d" \${ii})
+   echo "Preparing post files \${i}"
+   cp -f \${DATAOUT}/${YYYYMMDDHHi}/Pre/x1.${RES}.init.nc \${DIRRUN}/dir.\${i} &
+   cp -f \${EXECS}/convert_mpas \${DIRRUN}/dir.\${i} &
+done
+
+wait
+
+for ii in \$(seq  ${inicio} ${fim})
+do
+   i=\$(printf "%04d" \${ii})
+   echo "Executing post \${i}"
+   cd ${DIRRUN}/dir.\${i}
+   chmod 755 *
+   hh=${YYYYMMDDHHi:8:2}
+   currentdate=\$(date -d "${YYYYMMDDHHi:0:8} \${hh}:00:00 \$(echo "(\${i}-1)*${t_strout:0:2}" | bc) hours \$(echo "(\${i}-1)*${t_strout:3:2}" | bc) minutes \$(echo "(\${i}-1)*${t_strout:6:2}" | bc) seconds" +"%Y%m%d%H.%M.%S")
+   diag_name=MONAN_DIAG_G_MOD_${EXP}_${YYYYMMDDHHi}_\${currentdate}.x${RES}L${N_MODEL_LEV}.nc
+   echo ""
+   echo " = Running convert_mpas"
+   chmod 755 \${DATAOUT}/${YYYYMMDDHHi}/Model/*
+   time  ./convert_mpas x1.${RES}.init.nc ${DATAOUT}/${YYYYMMDDHHi}/Model/\${diag_name}  > convert_mpas.output & 
+   echo "./convert_mpas x1.${RES}.init.nc ${DATAOUT}/${YYYYMMDDHHi}/Model/\${diag_name} > convert_mpas.output"
+done
+
+# Make sure that the job remains active whilst convert_mpas runs in the background
+wait
+
+#---~---
+#   For the older MONAN versions, we must group variables by levels. This code is being
+# temporarily added back here until Noah-MP is fully integrated to a stable MONAN release.
+#---~---
+case "\${MONAN_ONETWO}" in
+-m12)
+
+   # Load python configuration on node
+   . \${SCRIPTS}/setenv_python.bash
+
+
+   . \${PYTHON_ENV_PATH}/bin/activate
+>>>>>>> b622d05 (Multiple edits to the post-processing script so it works with legacy MONAN code (and)
 
    #---~---
    #   Continue creating script that will actually run the degrib.
    #---~---
+<<<<<<< HEAD
    cat 's/^      //' << EOSH >> ${DIRRUN}/PostAtmos_node.${node}.sh 
 
       cd ${DIRRUN}
@@ -606,6 +662,64 @@ do
          echo "cp latlon.nc  ${DATAOUT}/${YYYYMMDDHHi}/Post/\${diag_name_post}"  >> convert_mpas.output
          
       done
+=======
+   for ii in \$(seq  ${inicio} ${fim})
+   do
+      i=\$(printf "%04d" \${ii})
+      cd \${DIRRUN}/dir.\${i}
+      ${PYTHON_EXEC} \${SCRIPTS}/group_levels.py \${DIRRUN}/dir.\${i} latlon.nc latlon_\${i}.nc \
+         1> \${DATAOUT}/${YYYYMMDDHHi}/Post/logs/out_group_levels_${node}.log 2>&1 &
+      echo "${PYTHON_EXEC} \${SCRIPTS}/group_levels.py \${DIRRUN}/dir.\${i} latlon.nc latlon_\${i}.nc"
+   done
+   #---~---
+
+   #--- Make sure that the job remains active whilst convert_mpas runs in the background.
+   wait
+   #---~---
+
+   #---~---
+   #   Rename files so the subsequent steps are not dependent upon the MONAN/convertmpas version.
+   #---~---
+   for ii in \$(seq  ${inicio} ${fim})
+   do
+      i=\$(printf "%04d" \${ii})
+      cd \${DIRRUN}/dir.\${i}
+      #--- Move file to the default latlon.nc
+      if [[ -s latlon_\${i}.nc ]]
+      then
+         /bin/rm latlon.nc
+         /bin/mv latlon_\${i}.nc latlon.nc
+      else
+         echo -e "\${RED}==>\${NC} *** FATAL ERROR ***"
+         echo -e "\${RED}==>\${NC} Script group_levels.py failed"
+         exit -1
+      fi
+      #---~---
+
+   done
+   #---~---
+
+   #--- Unload python.
+   deactivate
+   #---~---
+   ;;
+esac
+#---~---
+
+for ii in \$(seq  ${inicio} ${fim})
+do
+   i=\$(printf "%04d" \${ii})
+   hh=${YYYYMMDDHHi:8:2}
+   currentdate=\$(date -d "${YYYYMMDDHHi:0:8} \${hh}:00:00 \$(echo "(\${i}-1)*${t_strout:0:2}" | bc) hours \$(echo "(\${i}-1)*${t_strout:3:2}" | bc) minutes \$(echo "(\${i}-1)*${t_strout:6:2}" | bc) seconds" +"%Y%m%d%H.%M.%S")
+   diag_name_post=MONAN_DIAG_G_POS_${EXP}_${YYYYMMDDHHi}_\${currentdate}.x${RES}L${N_ISOBARIC_LEV}.nc
+   
+   cd ${DIRRUN}/dir.\${i}
+   chmod 755 *
+   cp latlon.nc  ${DATAOUT}/${YYYYMMDDHHi}/Post/\${diag_name_post} >> convert_mpas.output & 
+   echo "cp latlon.nc  ${DATAOUT}/${YYYYMMDDHHi}/Post/\${diag_name_post}"  >> convert_mpas.output
+   
+done
+>>>>>>> b622d05 (Multiple edits to the post-processing script so it works with legacy MONAN code (and)
  
       wait
 
@@ -619,11 +733,16 @@ EOSH
    chmod 755 ${DATAOUT}/${YYYYMMDDHHi}/Post/*
    case "${SCHEDULER_SYSTEM}" in
    SLURM)
+<<<<<<< HEAD
       echo -e "${GREEN}==>${NC} sbatch PostAtmos_node.${node}.sh"
+=======
+      echo "sbatch PostAtmos_node.${node}.sh"
+>>>>>>> b622d05 (Multiple edits to the post-processing script so it works with legacy MONAN code (and)
       jobid[${node}]=$(sbatch --parsable ${DIRRUN}/PostAtmos_node.${node}.sh)
       echo "JobId node ${node} = ${jobid[${node}]} , convert_mpas ${inicio} to ${fim}"
       echo ""
       ;;
+<<<<<<< HEAD
     PBS)         
       echo -e "${GREEN}==>${NC} qsub PostAtmos_node.${node}.sh...\n"
       cd ${DIRRUN}
@@ -634,6 +753,18 @@ EOSH
 #      echo "Nenhum gerenciador detectado"
 #      ${DIRRUN}/PostAtmos_node.${node}.sh
 #      ;;
+=======
+   PBS)
+      echo "qsub PostAtmos_node.${node}.sh"
+      echo -e  "${GREEN}==>${NC} qsub PostAtmos_node.${node}.sh...\n"
+      cd ${DIRRUN}
+      jobid[${node}]=$(qsub ${DIRRUN}/PostAtmos_node.${node}.sh | cut -d '.' -f1)
+      ;;
+#  GENERIC)
+#     echo "Nenhum gerenciador detectado"
+#     ${DIRRUN}/PostAtmos_node.${node}.sh
+#     ;;
+>>>>>>> b622d05 (Multiple edits to the post-processing script so it works with legacy MONAN code (and)
    esac
   
    inicio=$((fim + 1))
@@ -684,10 +815,14 @@ esac
 #---~---
 #   Continue preparing script for transferring output to the right places.
 #---~---
+<<<<<<< HEAD
 cat 's/^   //' << EOSH >> ${DIRRUN}/PostAtmos_node.${node}.sh 
 
-   cd ${DIRRUN}
-   . ${SCRIPTS}/setenv.bash
+   MONAN_ONETWO="${MONAN_ONETWO}"
+   DIRRUN="${DIRRUN}"
+
+   cd \${DIRRUN}
+   . ${SCRIPTS}/setenv.bash \${MONAN_ONETWO}
 
    case "${SCHEDULER_SYSTEM}" in
       SLURM) echo "-- SLURM_JOB_ID: \$SLURM_JOB_ID" ;;
@@ -698,51 +833,79 @@ cat 's/^   //' << EOSH >> ${DIRRUN}/PostAtmos_node.${node}.sh
    #---~---
    #   For older versions, we group data into a single file, fix the time units and shift the
    # bounding box so it goes from 180W to 180E (as opposed to 0-360).
+=======
+case "\${MONAN_ONETWO}" in
+-m12)
+   #--- Delete temporary files.
+   echo " - Remove existing files"
+   /bin/rm -f \${DATAOUT}/${YYYYMMDDHHi}/Post/mergetime.nc
+   /bin/rm -f \${DATAOUT}/${YYYYMMDDHHi}/Post/timeunits.nc
+   /bin/rm -f \${DATAOUT}/${YYYYMMDDHHi}/Post/MONAN_DIAG_G_POS_${EXP}_${YYYYMMDDHHi}_AllTimes.x${RES}L${N_ISOBARIC_LEV}.nc
+   #---~---
+
+   #--- Merge all files.
+   echo " - Merge single-time files:"
+   cdo mergetime \${DATAOUT}/${YYYYMMDDHHi}/Post/MONAN_DIAG_G_POS_${EXP}_${YYYYMMDDHHi}_??????????.??.??.x${RES}L${N_ISOBARIC_LEV}.nc \${DATAOUT}/${YYYYMMDDHHi}/Post/mergetime.nc
+   sleep 5
+   #---~---
+
+   #--- Fix time increment so it is consistent with the output.
+   echo " - Fix time interval so it matches the actual output:"
+   cdo settaxis,${START_DATE_YYYYMMDD},${START_HH}:00,${t_stroutsec}seconds \${DATAOUT}/${YYYYMMDDHHi}/Post/mergetime.nc \${DATAOUT}/${YYYYMMDDHHi}/Post/timeunits.nc
+   sleep 5
+>>>>>>> b622d05 (Multiple edits to the post-processing script so it works with legacy MONAN code (and)
    #---~---
    case "${MONAN_ONETWO}" in
    -m12)
+      #--- Delete temporary files.
+      echo " - Remove existing files"
+      /bin/rm -f \${DATAOUT}/${YYYYMMDDHHi}/Post/mergetime.nc
+      /bin/rm -f \${DATAOUT}/${YYYYMMDDHHi}/Post/timeunits.nc
+      /bin/rm -f \${DATAOUT}/${YYYYMMDDHHi}/Post/MONAN_DIAG_${RORG}_POS_${EXP}_${YYYYMMDDHHi}_AllTimes.x${RES}L${N_ISOBARIC_LEV}.nc
+      #---~---
+
       #--- Merge all files.
-      cdo mergetime \
-         ${DATAOUT}/${YYYYMMDDHHi}/Post/MONAN_DIAG_G_POS_${EXP}_${YYYYMMDDHHi}_??????????.??.??.x${RES}L${N_ISOBARIC_LEV}.nc \
-         ${DATAOUT}/${YYYYMMDDHHi}/Post/mergetime.nc
+      echo " - Merge single-time files:"
+      cdo mergetime \${DATAOUT}/${YYYYMMDDHHi}/Post/MONAN_DIAG_${RORG}_POS_${EXP}_${YYYYMMDDHHi}_??????????.??.??.x${RES}L${N_ISOBARIC_LEV}.nc \
+         \${DATAOUT}/${YYYYMMDDHHi}/Post/mergetime.nc
       sleep 5
       #---~---
 
       #--- Fix time increment so it is consistent with the output.
-      cdo settunits,seconds -settaxis,${START_DATE_YYYYMMDD},${START_HH}:00,${t_stroutsec}second \
-         ${DATAOUT}/${YYYYMMDDHHi}/Post/mergetime.nc \
-         ${DATAOUT}/${YYYYMMDDHHi}/Post/timeunits.nc
+      echo " - Fix time interval so it matches the actual output:"
+      cdo settaxis,${START_DATE_YYYYMMDD},${START_HH}:00,${t_stroutsec}seconds \
+         \${DATAOUT}/${YYYYMMDDHHi}/Post/mergetime.nc \
+         \${DATAOUT}/${YYYYMMDDHHi}/Post/timeunits.nc
       sleep 5
       #---~---
 
-      #--- Shift the bounding box to -180:180.
-      cdo sellonlatbox,-180,180,-90,90 ${DATAOUT}/${YYYYMMDDHHi}/Post/timeunits.nc \
-         ${DATAOUT}/${YYYYMMDDHHi}/Post/MONAN_DIAG_G_POS_${EXP}_${YYYYMMDDHHi}_AllTimes.x${RES}L${N_ISOBARIC_LEV}.nc
+
+      #--- Shift the bounding box to 180W:180E (as opposed to 0:360).
+      echo " - Set the bounding box to 180W:180E:"
+      cdo sellonlatbox,-180,180,-90,90 \${DATAOUT}/${YYYYMMDDHHi}/Post/timeunits.nc \
+         \${DATAOUT}/${YYYYMMDDHHi}/Post/MONAN_DIAG_${RORG}_POS_${EXP}_${YYYYMMDDHHi}_AllTimes.x${RES}L${N_ISOBARIC_LEV}.nc
       sleep 5
       #---~---
 
       #--- Delete temporary files.
-      /bin/rm -f ${DATAOUT}/${YYYYMMDDHHi}/Post/mergetime.nc
-      /bin/rm -f ${DATAOUT}/${YYYYMMDDHHi}/Post/timeunits.nc
+      echo " - Delete temporary files"
+      /bin/rm -f \${DATAOUT}/${YYYYMMDDHHi}/Post/mergetime.nc
+      /bin/rm -f \${DATAOUT}/${YYYYMMDDHHi}/Post/timeunits.nc
       #---~---
+
       ;;
    esac
 
    # Saving important files to the logs directory:
-   cp -f ${EXECS}/CONVMPAS-VERSION.txt ${DATAOUT}/${YYYYMMDDHHi}/Post
-   cp -f ${EXECS}/CONVMPAS-VERSION.txt ${DATAOUT}/${YYYYMMDDHHi}/Post/logs
-   cp -f ${DIRRUN}/dir.0001/target_domain ${DATAOUT}/${YYYYMMDDHHi}/Post/logs
-   cp -f ${DIRRUN}/dir.0001/convert_mpas.nml ${DATAOUT}/${YYYYMMDDHHi}/Post/logs
-   cp -f ${DIRRUN}/dir.0001/include_fields ${DATAOUT}/${YYYYMMDDHHi}/Post/logs
-   cp -f ${DIRRUN}/dir.0001/convert_mpas.output ${DATAOUT}/${YYYYMMDDHHi}/Post/logs
-   cp -f ${DIRRUN}/PostAtmos_node.*.sh ${DATAOUT}/${YYYYMMDDHHi}/Post/logs
-   cp -f ${DATAOUT}/${YYYYMMDDHHi}/Model/logs/* ${DATAOUT}/${YYYYMMDDHHi}/Post/logs
-   cp -f ${DATAOUT}/${YYYYMMDDHHi}/Model/MONAN-VERSION.txt ${DATAOUT}/${YYYYMMDDHHi}/Post/logs
-
-
-   cd ${DIRRUN}/..
-   rm -fr ${DIRRUN}
-
+   cp -f \${EXECS}/CONVMPAS-VERSION.txt ${DATAOUT}/${YYYYMMDDHHi}/Post
+   cp -f \${EXECS}/CONVMPAS-VERSION.txt ${DATAOUT}/${YYYYMMDDHHi}/Post/logs
+   cp -f \${DIRRUN}/dir.0001/target_domain ${DATAOUT}/${YYYYMMDDHHi}/Post/logs
+   cp -f \${DIRRUN}/dir.0001/convert_mpas.nml ${DATAOUT}/${YYYYMMDDHHi}/Post/logs
+   cp -f \${DIRRUN}/dir.0001/include_fields ${DATAOUT}/${YYYYMMDDHHi}/Post/logs
+   cp -f \${DIRRUN}/dir.0001/convert_mpas.output ${DATAOUT}/${YYYYMMDDHHi}/Post/logs
+   cp -f \${DIRRUN}/PostAtmos_node.*.sh ${DATAOUT}/${YYYYMMDDHHi}/Post/logs
+   cp -f \${DATAOUT}/${YYYYMMDDHHi}/Model/logs/* ${DATAOUT}/${YYYYMMDDHHi}/Post/logs
+   cp -f \${DATAOUT}/${YYYYMMDDHHi}/Model/MONAN-VERSION.txt ${DATAOUT}/${YYYYMMDDHHi}/Post/logs
 
 EOSH
 #--- WARNING! Do not indent the EOSH above, otherwise the heredoc will miss it.
@@ -800,3 +963,6 @@ do
    esac
 done
 echo -e "\n$(basename "$0") completed successfully.\n"
+
+cd ${DIRRUN}/..
+rm -fr ${DIRRUN}
