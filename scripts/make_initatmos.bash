@@ -175,14 +175,14 @@ then
             rm -fr x1.${RES_MESH}.tar.gz
          else
             echo -e  "\n${RED}==>${NC} ***** FATAL ERROR *****\n"
-            echo -e  "${RED}==>${NC} Make Init Atmosphere phase fails: Global file 'x1.${RES_MESH}.tar.gz' not found on 'MPAS atmosphere meshes site'.\n"
+            echo -e  "${RED}==>${NC} Make Init Atmosphere phase failed: Global file 'x1.${RES_MESH}.tar.gz' not found on 'MPAS atmosphere meshes site'.\n"
             echo -e  "${RED}==>${NC} Exiting script.\n"
             exit 1
          fi
          ;;
       *)
          echo -e  "\n${RED}==>${NC} ***** FATAL ERROR *****\n"
-         echo -e  "${RED}==>${NC} Make Init Atmosphere phase fails: Regional file 'x1.${RES_MESH}.graph.info' not found in '${DATAIN}/fixed.'\n"
+         echo -e  "${RED}==>${NC} Make Init Atmosphere phase failed: Regional file 'x1.${RES_MESH}.graph.info' not found in '${DATAIN}/fixed.'\n"
          echo -e  "${RED}==>${NC} Exiting script.\n"
          exit 1
          ;;
@@ -205,7 +205,7 @@ for file in "${files_needed[@]}"
 do
   if [[ ! -s "${file}" ]]
   then
-    echo -e  "\n${RED}==>${NC} ***** FATAL ERROR *****\n"	  
+    echo -e  "\n${RED}==>${NC} ***** FATAL ERROR *****\n"
     echo -e  "${RED}==>${NC} [${0}] At least the file ${file} was not generated. \n"
     exit 1
   fi
