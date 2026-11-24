@@ -377,7 +377,7 @@ cat 's/^   //' << EOF > make-all.sh
    MAKE_OUT_FILE="make_\${DATE_TIME_NOW}_.output.init_atmosphere"
 
    make clean CORE=init_atmosphere
-   make -j 8 ${MAKE_TARG2} CORE=init_atmosphere ${DEBUG_ATMOS} OPENMP=true USE_PIO2=false PRECISION=single 2>&1 | tee \${MAKE_OUT_FILE}
+   make -j 8 ${MAKE_TARG2} CORE=init_atmosphere ${DEBUG_INIT} OPENMP=true USE_PIO2=false PRECISION=single 2>&1 | tee \${MAKE_OUT_FILE}
 
    mv ${MONANDIR}/init_atmosphere_model ${EXECS}
    make clean CORE=init_atmosphere
