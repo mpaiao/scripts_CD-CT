@@ -118,7 +118,7 @@ echo ""
 # Local variables--------------------------------------
 start_date=${YYYYMMDDHHi:0:4}-${YYYYMMDDHHi:4:2}-${YYYYMMDDHHi:6:2}_${YYYYMMDDHHi:8:2}:00:00
 GEODATA=${DATAIN}/WPS_GEOG
-cores=${INITATMOS_ncores}
+cores=${INITSST_ncores}
 export DIRRUN=${DIRHOMED}/run.${YYYYMMDDHHi}; rm -fr ${DIRRUN}; mkdir -p ${DIRRUN}
 #-------------------------------------------------------
 mkdir -p ${DATAOUT}/${YYYYMMDDHHi}/Pre/logs
@@ -194,14 +194,14 @@ rm -f ${DIRRUN}/initsst.bash
 
 case "${SCHEDULER_SYSTEM}" in
 GENERIC)
-   sed -e "s,#JOBNAME#,${INITATMOS_jobname},g;
-   s,#NNODES#,${INITATMOS_nnodes},g;
-   s,#NCPUS#,${INITATMOS_ncpus},g;
-   s,#NTASKS#,${INITATMOS_ncores},g;
-   s,#NTASKSPNODE#,${INITATMOS_ncpn},g;
-   s,#NTHREADS#,${INITATMOS_nthreads},g;
-   s,#PARTITION#,${INITATMOS_QUEUE},g;
-   s,#WALLTIME#,${INITATMOS_walltime},g;
+   sed -e "s,#JOBNAME#,${INITSST_jobname},g;
+   s,#NNODES#,${INITSST_nnodes},g;
+   s,#NCPUS#,${INITSST_ncpus},g;
+   s,#NTASKS#,${INITSST_ncores},g;
+   s,#NTASKSPNODE#,${INITSST_ncpn},g;
+   s,#NTHREADS#,${INITSST_nthreads},g;
+   s,#PARTITION#,${INITSST_QUEUE},g;
+   s,#WALLTIME#,${INITSST_walltime},g;
    s,#OUTPUTJOB#,${DATAOUT}/${YYYYMMDDHHi}/Pre/logs/initsst.bash.o,g;
    s,#ERRORJOB#,${DATAOUT}/${YYYYMMDDHHi}/Pre/logs/initsst.bash.e,g" \
    ${SCRIPTS}/stools/submit_${SYSTEM_KEY}.bash_TEMPLATE > ${DIRRUN}/initsst.bash
@@ -227,14 +227,14 @@ cd ${DIRRUN}
 date
 beg_secs=\`date +"%s"\`
 
-case "${HOSTNAME}" in
-egeon)
-   echo "-- SLURM_JOB_ID: \$SLURM_JOB_ID"
-   time mpirun -np ${INITATMOS_ncores} ./\${executable}
+case "${SCHEDULER_SYSTEM}" in
+SLURM)
+   echo "-- SLURM_JOBID: \$SLURM_JOB_ID"
+   time mpirun -np ${INITSST_ncores} ./\${executable}
    ;;
-*)
+PBS)
    echo "-- PBS_JOBID: \$PBS_JOBID"
-   time mpirun --ppn ${INITATMOS_ncpn} -np ${INITATMOS_ncores} --depth=${INITATMOS_nthreads} --cpu-bind depth ./\${executable}
+   time mpirun --ppn ${INITSST_ncpn} -np ${INITSST_ncores} --depth=${INITSST_nthreads} --cpu-bind depth ./\${executable}
    ;;
 esac
 
@@ -242,7 +242,7 @@ date
 end_secs=\`date +"%s"\`
 
 let wallsecs=\$end_secs-\$beg_secs
-echo "INITATMOS time taken by run in seconds is " \$wallsecs
+echo "INITSST time taken by run in seconds is " \$wallsecs
 
 
 mv ${DIRRUN}/log.init_atmosphere.0000.out ${DATAOUT}/${YYYYMMDDHHi}/Pre/logs/log.init_atmosphere-sst.0000.x1.${RES_MESH}.init.nc.${YYYYMMDDHHi}.out
@@ -258,13 +258,11 @@ SLURM)
    echo -e  "${GREEN}==>${NC} Sbatch initsst.bash...\n"
    cd ${DIRRUN}
    sbatch --wait ${DIRRUN}/initsst.bash
-   JOBID=$(sed -n '5p' ${DATAOUT}/${YYYYMMDDHHi}/Pre/logs/initsst.bash.o | awk '{print $3}' | sed "s/.pbs-ha//g")
    ;;
  PBS)
    echo -e  "${GREEN}==>${NC} qsub initsst.bash...\n"
    cd ${DIRRUN}
-   JOBID=$(qsub -W block=true ${DIRRUN}/initsst.bash)
-   JOBID=${JOBID%%.*}
+   qsub -W block=true ${DIRRUN}/initsst.bash
    ;;
 #GENERIC)
 #  echo "Nenhum gerenciador detectado"
@@ -274,6 +272,7 @@ SLURM)
 esac
 mv ${DIRRUN}/initsst.bash ${DATAOUT}/${YYYYMMDDHHi}/Pre/logs
 
+JOBID=$(cat ${DATAOUT}/${YYYYMMDDHHi}/Pre/logs/initsst.bash.o | grep -i PBS_JOBID | head -1 | awk '{print $3}' | sed "s/.pbs-ha//g")
 mv ${DATAOUT}/${YYYYMMDDHHi}/Pre/logs/initsst.bash.o ${DATAOUT}/${YYYYMMDDHHi}/Pre/logs/initsst.bash.o.${JOBID}
 mv ${DATAOUT}/${YYYYMMDDHHi}/Pre/logs/initsst.bash.e ${DATAOUT}/${YYYYMMDDHHi}/Pre/logs/initsst.bash.e.${JOBID}
 chmod a+r ${DATAOUT}/${YYYYMMDDHHi}/Pre/logs/initsst.bash.o.${JOBID}

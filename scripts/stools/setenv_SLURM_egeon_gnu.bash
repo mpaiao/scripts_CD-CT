@@ -40,6 +40,14 @@ export INITATMOS_ncpn=64
 export INITATMOS_jobname="Pre.InitAtmos"
 export INITATMOS_walltime="02:00:00" 
 
+# PRE-Init SST phase:
+export INITSST_QUEUE="batch"
+export INITSST_ncores=64
+export INITSST_nnodes=1
+export INITSST_ncpn=64
+export INITSST_jobname="Pre.InitSST"
+export INITSST_walltime="02:00:00"
+
 # PRE-LBCs phase:
 export LBCS_QUEUE="batch"
 export LBCS_ncores=64
