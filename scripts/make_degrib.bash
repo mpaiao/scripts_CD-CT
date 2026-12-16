@@ -136,17 +136,25 @@ BNDDIR=${OPERDIREXP}/0p25/brutos/${YYYYMMDDHHi:0:4}/${YYYYMMDDHHi:4:2}/${YYYYMMD
 # at default paths, /beegfs/monan/CIs (Egeon), /p/monan/CIs (Jaci).
 # If files are not found at these locations, abort the run.
 #---~---
-if [[ ! -s ${BNDDIR}/gfs.t${YYYYMMDDHHi:8:2}z.pgrb2.0p25.f000.${YYYYMMDDHHi}.grib2 ]]
+if [[ -s "${OPERDIRLGFS}/${YYYYMMDDHHi:0:4}/${YYYYMMDDHHi:4:2}/${YYYYMMDDHHi:6:2}/${YYYYMMDDHHi:8:2}/gfs.t${YYYYMMDDHHi:8:2}z.pgrb2.0p25.f000.${YYYYMMDDHHi}.grib2" ]]
 then
-   if [[ ! -s ${GCCCIS}/${EXP}/${YYYYMMDDHHi:0:4}/${YYYYMMDDHHi}/gfs.t${YYYYMMDDHHi:8:2}z.pgrb2.0p25.f000.${YYYYMMDDHHi}.grib2 ]]
-   then
-      echo -e "${RED}==>${NC}Failed to find boundary conditions!"
-      echo -e "${RED}==>${NC}Check ${BNDDIR} or" 
-      echo -e "${RED}==>${NC}Check ${GCCCIS}/${EXP}"
-      exit 1            
-   else
-      BNDDIR=${GCCCIS}/${EXP}/${YYYYMMDDHHi:0:4}/${YYYYMMDDHHi}
-   fi    
+   BNDDIR="${OPERDIRLGFS}/${YYYYMMDDHHi:0:4}/${YYYYMMDDHHi:4:2}/${YYYYMMDDHHi:6:2}/${YYYYMMDDHHi:8:2}"
+elif [[ -s "${BNDDIR}/gfs.t${YYYYMMDDHHi:8:2}z.pgrb2.0p25.f000.${YYYYMMDDHHi}.grib2" ]]
+then
+   : # File already exists in BNDDIR; keep the current directory.
+elif [[ -s "${GCCCIS}/${EXP}/${YYYYMMDDHHi:0:4}/${YYYYMMDDHHi}/gfs.t${YYYYMMDDHHi:8:2}z.pgrb2.0p25.f000.${YYYYMMDDHHi}.grib2" ]]
+then
+   BNDDIR="${GCCCIS}/${EXP}/${YYYYMMDDHHi:0:4}/${YYYYMMDDHHi}"
+elif [[ -s "${DATAIN}/${EXP}/${YYYYMMDDHHi}/gfs.t${YYYYMMDDHHi:8:2}z.pgrb2.0p25.f000.${YYYYMMDDHHi}.grib2" ]]
+then
+   BNDDIR="${DATAIN}/${EXP}/${YYYYMMDDHHi}"
+else
+   echo -e "${RED}==>${NC} ${EXP} Boundary condition files not found in any of the following paths:"
+   echo -e "${RED}==>${NC}  - ${OPERDIRLGFS}"
+   echo -e "${RED}==>${NC}  - ${BNDDIR}"
+   echo -e "${RED}==>${NC}  - ${GCCCIS}/${EXP}"
+   echo -e "${RED}==>${NC}  - ${DATAIN}/${EXP}"
+   exit 1
 fi
 
 
