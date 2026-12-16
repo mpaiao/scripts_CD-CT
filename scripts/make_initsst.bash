@@ -184,6 +184,9 @@ rm -f ${DIRRUN}/initsst.bash
 
 case "${SCHEDULER_SYSTEM}" in
 GENERIC)
+   echo "#!/bin/bash " > ${DIRRUN}/initsst.bash
+   ;;
+*)
    sed -e "s,#JOBNAME#,${INITSST_jobname},g;
    s,#NNODES#,${INITSST_nnodes},g;
    s,#NCPUS#,${INITSST_ncpus},g;
@@ -196,9 +199,6 @@ GENERIC)
    s,#ERRORJOB#,${DATAOUT}/${YYYYMMDDHHi}/Pre/logs/initsst.bash.e,g" \
    ${SCRIPTS}/stools/submit_${SYSTEM_KEY}.bash_TEMPLATE > ${DIRRUN}/initsst.bash
    ;; 
-*)
-   echo "#!/bin/bash " > ${DIRRUN}/initsst.bash
-   ;;
 esac
 
 cat << EOF0 >> ${DIRRUN}/initsst.bash 
