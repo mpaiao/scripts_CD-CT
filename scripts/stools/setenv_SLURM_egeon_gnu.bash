@@ -84,6 +84,7 @@ export NETCDFDIR=${NETCDF}
 export PNETCDFDIR=${PNETCDF}
 export DIRDADOS=/mnt/beegfs/monan/dados/MONAN_unified
 export OPERDIR=/oper/dados/ioper/tempo
+export OPERDIRLGFS=${OPERDIR}
 export GCCCIS=/mnt/beegfs/monan/CIs
 export SST_DIR=${GCCCIS}/sst
 
