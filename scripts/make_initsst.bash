@@ -269,7 +269,7 @@ chmod a+r ${DATAOUT}/${YYYYMMDDHHi}/Pre/logs/initsst.bash.o.${JOBID}
 chmod a+r ${DATAOUT}/${YYYYMMDDHHi}/Pre/logs/initsst.bash.e.${JOBID}
 
 
-if [[ ! -s ${DATAOUT}/${YYYYMMDDHHi}/Pre/x1.${RES}.init.nc ]]
+if [[ ! -s ${DATAOUT}/${YYYYMMDDHHi}/Pre/x1.${RES}.sfc_update.nc ]]
 then
   echo -e  "\n${RED}==>${NC} ***** FATAL ERROR *****\n"
   echo -e  "${RED}==>${NC} Init SST step failed! Check logs at ${DATAOUT}/logs/initsst.* .\n"
