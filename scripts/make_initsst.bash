@@ -146,16 +146,18 @@ fi
 
 
 SST_START=${YYYYMMDDHHi:0:8}                                                        
-for ((d=0; d<=FCST/24; d++)); do                                                
-    SST_DATE=$(date -u -d "${SST_START} +${d} days" +%Y%m%d)00                          
-    SST_FILE="${SST_DIR}/SST:${SST_DATE:0:4}-${SST_DATE:4:2}-${SST_DATE:6:2}_00"
-    if [ ! -s "${SST_FILE}" ]; then
-        echo -e  "\n${RED}==>${NC} ***** ATTENTION *****\n"
-        echo -e  "${RED}==>${NC} [${0}] File $file is outside the requested forecast interval. \n"
-        exit -1
-    else
-        cp "$SST_FILE" ${DIRRUN}
-    fi
+for ((d=0; d<=FCST/24; d++))
+do                                               
+   SST_DATE=$(date -u -d "${SST_START} +${d} days" +%Y%m%d)00                          
+   SST_FILE="${SST_DIR}/SST:${SST_DATE:0:4}-${SST_DATE:4:2}-${SST_DATE:6:2}_00"
+   if [[ ! -s "${SST_FILE}" ]]
+   then
+      echo -e  "\n${RED}==>${NC} ***** FATAL ERROR *****\n"
+      echo -e  "${RED}==>${NC} [${0}] File ${file} is outside the requested forecast interval. \n"
+      exit -1
+   else
+      cp "${SST_FILE}" ${DIRRUN}
+   fi
 done   
 
 
@@ -256,11 +258,13 @@ SLURM)
    echo -e  "${GREEN}==>${NC} Sbatch initsst.bash...\n"
    cd ${DIRRUN}
    sbatch --wait ${DIRRUN}/initsst.bash
+   JOBID=$(sed -n '5p' ${DATAOUT}/${YYYYMMDDHHi}/Pre/logs/initsst.bash.o | awk '{print $3}' | sed "s/.pbs-ha//g")
    ;;
  PBS)
    echo -e  "${GREEN}==>${NC} qsub initsst.bash...\n"
    cd ${DIRRUN}
-   qsub -W block=true ${DIRRUN}/initsst.bash
+   JOBID=$(qsub -W block=true ${DIRRUN}/initsst.bash)
+   JOBID=${JOBID%%.*}
    ;;
 #GENERIC)
 #  echo "Nenhum gerenciador detectado"
@@ -270,7 +274,6 @@ SLURM)
 esac
 mv ${DIRRUN}/initsst.bash ${DATAOUT}/${YYYYMMDDHHi}/Pre/logs
 
-JOBID=$(sed -n '5p' ${DATAOUT}/${YYYYMMDDHHi}/Pre/logs/initsst.bash.o | awk '{print $3}' | sed "s/.pbs-ha//g")
 mv ${DATAOUT}/${YYYYMMDDHHi}/Pre/logs/initsst.bash.o ${DATAOUT}/${YYYYMMDDHHi}/Pre/logs/initsst.bash.o.${JOBID}
 mv ${DATAOUT}/${YYYYMMDDHHi}/Pre/logs/initsst.bash.e ${DATAOUT}/${YYYYMMDDHHi}/Pre/logs/initsst.bash.e.${JOBID}
 chmod a+r ${DATAOUT}/${YYYYMMDDHHi}/Pre/logs/initsst.bash.o.${JOBID}
@@ -280,7 +283,7 @@ chmod a+r ${DATAOUT}/${YYYYMMDDHHi}/Pre/logs/initsst.bash.e.${JOBID}
 if [[ ! -s ${DATAOUT}/${YYYYMMDDHHi}/Pre/x1.${RES_MESH}.init.nc ]]
 then
   echo -e  "\n${RED}==>${NC} ***** FATAL ERROR *****\n"
-  echo -e  "${RED}==>${NC} Init SST step fails! Check logs at ${DATAOUT}/logs/initsst.* .\n"
+  echo -e  "${RED}==>${NC} Init SST step failed! Check logs at ${DATAOUT}/logs/initsst.* .\n"
   echo -e  "${RED}==>${NC} Exiting script. \n"
   exit -1
 fi
