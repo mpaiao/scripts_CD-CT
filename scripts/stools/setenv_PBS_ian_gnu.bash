@@ -48,6 +48,16 @@ export INITATMOS_nthreads=1
 export INITATMOS_jobname="Pre.InitAtmos"
 export INITATMOS_walltime="02:00:00"
 
+# PRE-Init SST phase:
+export INITSST_QUEUE="pesqextra"
+export INITSST_ncores=256
+export INITSST_nnodes=4
+export INITSST_ncpus=64
+export INITSST_ncpn=64
+export INITSST_nthreads=1
+export INITSST_jobname="Pre.InitSST"
+export INITSST_walltime="02:00:00"
+
 # Model phase:
 export MODEL_QUEUE="pesqextra"
 export MODEL_ncores=2048

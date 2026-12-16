@@ -199,7 +199,7 @@ beg_secs=\`date +"%s"\`
 #ML: Replace HOSTNAME with SCHEDULER_SYSTEM so this can be expanded to other HPC environments more easily.
 case "${SCHEDULER_SYSTEM}" in
 SLURM)
-   echo "-- SLURM_JOB_ID: \$SLURM_JOB_ID"
+   echo "-- SLURM_JOBID: \$SLURM_JOB_ID"
    time mpirun -np ${INITATMOS_ncores} ./\${executable}
    ;;
 PBS)
@@ -246,7 +246,7 @@ PBS)
 esac
 mv ${DIRRUN}/initatmos.bash ${DATAOUT}/${YYYYMMDDHHi}/Pre/logs
 
-JOBID=$(sed -n '5p' ${DATAOUT}/${YYYYMMDDHHi}/Pre/logs/initatmos.bash.o | awk '{print $3}' | sed "s/.pbs-ha//g")
+JOBID=$(cat ${DATAOUT}/${YYYYMMDDHHi}/Pre/logs/initatmos.bash.o | grep -i JOBID | head -1 | awk '{print $3}' | sed "s/.pbs-ha//g")
 mv ${DATAOUT}/${YYYYMMDDHHi}/Pre/logs/initatmos.bash.o ${DATAOUT}/${YYYYMMDDHHi}/Pre/logs/initatmos.bash.o.${JOBID}
 mv ${DATAOUT}/${YYYYMMDDHHi}/Pre/logs/initatmos.bash.e ${DATAOUT}/${YYYYMMDDHHi}/Pre/logs/initatmos.bash.e.${JOBID}
 chmod a+r ${DATAOUT}/${YYYYMMDDHHi}/Pre/logs/initatmos.bash.o.${JOBID}

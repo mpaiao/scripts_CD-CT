@@ -214,7 +214,19 @@ cd ${DIRRUN}
 
 . ${SCRIPTS}/setenv.bash
 
-echo "-- PBS_JOBID: \$PBS_JOBID"
+#ML: Replace HOSTNAME with SCHEDULER_SYSTEM so this can be expanded to other HPC environments more easily.
+case "${SCHEDULER_SYSTEM}" in
+SLURM)
+   echo "-- SLURM_JOBID: \$SLURM_JOB_ID"
+   ;;
+PBS)
+   echo "-- PBS_JOBID: \$PBS_JOBID"
+   ;;
+#*)
+#   echo "-- GENERIC:"
+#   time mpirun -np ${INITATMOS_ncores} ./\${executable}
+#   ;;
+esac
 
 ldd ungrib.exe
 
@@ -232,7 +244,7 @@ echo ""
 date
 echo "submetendo jobs ungrib"
 
-time mpirun -np 1 ./ungrib.exe
+time mpirun -np ${DEGRIB_ncores} ./ungrib.exe
 
 
 date
@@ -298,7 +310,7 @@ done
 mv ${DIRRUN}/degrib.bash ${DATAOUT}/${YYYYMMDDHHi}/Pre/logs
 chmod 755 ${DATAOUT}/${YYYYMMDDHHi}/Pre/*
 
-JOBID=$(sed -n '4p' ${DATAOUT}/${YYYYMMDDHHi}/Pre/logs/degrib.o | awk '{print $3}' | sed "s/.pbs-ha//g")
+JOBID=$(cat ${DATAOUT}/${YYYYMMDDHHi}/Pre/logs/degrib.o | grep -i JOBID | head -1 | awk '{print $3}' | sed "s/.pbs-ha//g")
 mv ${DATAOUT}/${YYYYMMDDHHi}/Pre/logs/degrib.o ${DATAOUT}/${YYYYMMDDHHi}/Pre/logs/degrib.o.${JOBID}
 mv ${DATAOUT}/${YYYYMMDDHHi}/Pre/logs/degrib.e ${DATAOUT}/${YYYYMMDDHHi}/Pre/logs/degrib.e.${JOBID}
 chmod a+r ${DATAOUT}/${YYYYMMDDHHi}/Pre/logs/degrib.o.${JOBID}
