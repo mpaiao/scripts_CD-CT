@@ -461,7 +461,7 @@ cp -f ${SCRIPTS}/setenv.bash ${DIRRUN}
 # If SST is to be updated, make sure that files needed exist, and that the namelist is set to update SST.
 if ${UPDATE_SST}
 then
-   files_needed=("${DATAOUT}/${YYYYMMDDHHi}/Pre/x1.${RES}.sfc_update.nc")
+   files_needed=("${DATAOUT}/${YYYYMMDDHHi}/Pre/x1.${RES_MESH}.sfc_update.nc")
    for file in "${files_needed[@]}"
    do
       if [[ ! -s "${file}" ]]
@@ -471,7 +471,7 @@ then
          exit -1
       fi
    done
-   cp -f ${DATAOUT}/${YYYYMMDDHHi}/Pre/x1.${RES}.sfc_update.nc ${DIRRUN}
+   cp -f ${DATAOUT}/${YYYYMMDDHHi}/Pre/x1.${RES_MESH}.sfc_update.nc ${DIRRUN}
    sed -i "s,config_sst_update = .*,config_sst_update = true," ${DIRRUN}/namelist.atmosphere
    sed -i "s,#DT_SST#,86400," ${DIRRUN}/streams.atmosphere
 else

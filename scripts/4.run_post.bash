@@ -496,7 +496,7 @@ do
    cat 's/^      //' << EOSH >> ${DIRRUN}/PostAtmos_node.${node}.sh 
 
       cd ${DIRRUN}
-      . ${SCRIPTS}/setenv.bash ${MONAN_ONETWO}
+      . ${SCRIPTS}/setenv.bash
 
       case "${SCHEDULER_SYSTEM}" in
          SLURM) echo "-- SLURM_JOB_ID: \$SLURM_JOB_ID" ;;
